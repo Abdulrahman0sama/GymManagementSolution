@@ -46,6 +46,83 @@ namespace GymManagement.PL.Controllers
         }
         #endregion
 
+        #region Member Details
+        public async Task<IActionResult> MemberDetails(int id, CancellationToken ct)
+        {
+            var member = await _memberService.GetMemberByIdAsync(id, ct);
+            if (member is null)
+            {
+                TempData["ErrorMessage"] = "Member not found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(member);
+        }
+
+        public async Task<IActionResult> HealthRecordDetails(int id, CancellationToken ct)
+        {
+            var healthRecord = await _memberService.GetHealthRecordByMemberIdAsync(id, ct);
+            if (healthRecord is null)
+            {
+                TempData["ErrorMessage"] = "Health record not found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(healthRecord);
+        }
+        #endregion
+
+        #region Update Member
+        public async Task<IActionResult> Edit(int id, CancellationToken ct)
+        {
+            var member = await _memberService.GetMemberToUpdateAsync(id, ct);
+            if (member is null)
+            {
+                TempData["ErrorMessage"] = "Member not found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(member);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditMember([FromRoute] int id, UpdateMemberViewModel model, CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return View(nameof(Edit), model);
+
+            var result = await _memberService.UpdateMemberAsync(id, model, ct);
+
+            if (result)
+                TempData["SuccessMessage"] = "Member updated successfully";
+            else
+                TempData["ErrorMessage"] = "Failed to update member";
+
+            return RedirectToAction(nameof(Index));
+        }
+        #endregion
+
+        #region Delete Member
+        public async Task<IActionResult> DeleteMember(int id, CancellationToken ct)
+        {
+            var member = await _memberService.GetMemberByIdAsync(id, ct);
+            if (member is null)
+            {
+                TempData["ErrorMessage"] = "Member not found";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(member);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteConfirmed(int id, CancellationToken ct)
+        {
+            var result = await _memberService.DeleteMemberAsync(id, ct);
+
+            if (result)
+                TempData["SuccessMessage"] = "Member deleted successfully";
+            else
+                TempData["ErrorMessage"] = "Failed to delete member";
+
+            return RedirectToAction(nameof(Index));
+        }
+        #endregion
 
     }
 }

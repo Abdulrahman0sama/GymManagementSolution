@@ -45,7 +45,14 @@ namespace GymManagement.DAL.Repositories.Classes
 
         public async Task<TEntity?> GetByIdAsync(int id, bool tracking = false, CancellationToken ct = default)
         {
-            return await _Set.FindAsync(id, ct);
+            IQueryable<TEntity> query = tracking ? _Set : _Set.AsNoTracking();
+            return await query.FirstOrDefaultAsync(e => e.Id == id, ct);
+        }
+
+        public async Task<TEntity?> FirstOrDefaultAsync(Expression<Func<TEntity, bool>> predicate, bool tracking = false, CancellationToken ct = default)
+        {
+            IQueryable<TEntity> query = tracking ? _Set : _Set.AsNoTracking();
+            return await query.FirstOrDefaultAsync(predicate, ct);
         }
 
         public async Task<int> UpdateAsync(TEntity entity)
