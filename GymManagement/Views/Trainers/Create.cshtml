@@ -1,4 +1,4 @@
-@using GymManagement.DAL.Data.Models.Enums
+﻿@using GymManagement.DAL.Data.Models.Enums
 @model CreateTrainerViewModel
 @{
     ViewData["Title"] = "Create Trainer";
@@ -11,7 +11,6 @@
 
     <form asp-controller="Trainers" asp-action="Create" method="post">
 
-        <!-- Trainer Info -->
         <div class="section-header mb-3">
             <h5 class="text-primary fw-bold">Personal Information</h5>
             <hr class="mt-2">
@@ -73,7 +72,6 @@
                 <span asp-validation-for="City" class="text-danger"></span>
             </div>
         </div>
-        <!-- Professional Information -->
         <div class="section-header mb-3 mt-4">
             <h5 class="text-primary fw-bold">Professional Information</h5>
             <hr class="mt-2">

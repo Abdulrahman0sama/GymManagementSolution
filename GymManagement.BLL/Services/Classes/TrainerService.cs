@@ -7,16 +7,16 @@ namespace GymManagement.BLL.Services.Classes
 {
     public class TrainerService : ITrainerService
     {
-        private readonly IGenericRepository<Trainer> _trainerRepository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public TrainerService(IGenericRepository<Trainer> trainerRepository)
+        public TrainerService(IUnitOfWork unitOfWork)
         {
-            _trainerRepository = trainerRepository;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<IEnumerable<TrainerViewModel>> GetAllTrainerAsync(CancellationToken ct = default)
         {
-            var trainers = await _trainerRepository.GetAllAsync(false, ct);
+            var trainers = await _unitOfWork.GetRepository<Trainer>().GetAllAsync(ct: ct);
             if (!trainers.Any()) return [];
 
             return trainers.Select(t => new TrainerViewModel
@@ -33,7 +33,7 @@ namespace GymManagement.BLL.Services.Classes
 
         public async Task<TrainerViewModel?> GetTrainerByIdAsync(int id, CancellationToken ct = default)
         {
-            var trainer = await _trainerRepository.GetByIdAsync(id, false, ct);
+            var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, false, ct);
             if (trainer is null) return null;
 
             return new TrainerViewModel
@@ -50,8 +50,8 @@ namespace GymManagement.BLL.Services.Classes
 
         public async Task<bool> CreateTrainerAsync(CreateTrainerViewModel model, CancellationToken ct = default)
         {
-            var emailExists = await _trainerRepository.AnyAsync(t => t.Email == model.Email, ct);
-            var phoneExists = await _trainerRepository.AnyAsync(t => t.Phone == model.Phone, ct);
+            var emailExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Email == model.Email, ct);
+            var phoneExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Phone == model.Phone, ct);
             if (emailExists || phoneExists) return false;
 
             var trainer = new Trainer
@@ -70,13 +70,13 @@ namespace GymManagement.BLL.Services.Classes
                 }
             };
 
-            var result = await _trainerRepository.AddAsync(trainer);
-            return result > 0;
+            _unitOfWork.GetRepository<Trainer>().Add(trainer);
+            return await _unitOfWork.SaveChangesAsync(ct) > 0;
         }
 
         public async Task<TrainerToUpdateViewModel?> GetTrainerToUpdateAsync(int id, CancellationToken ct = default)
         {
-            var trainer = await _trainerRepository.GetByIdAsync(id, false, ct);
+            var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, false, ct);
             if (trainer is null) return null;
 
             return new TrainerToUpdateViewModel
@@ -94,13 +94,13 @@ namespace GymManagement.BLL.Services.Classes
 
         public async Task<bool> UpdateTrainerAsync(int id, TrainerToUpdateViewModel model, CancellationToken ct = default)
         {
-            var trainer = await _trainerRepository.GetByIdAsync(id, true, ct);
+            var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, true, ct);
             if (trainer is null) return false;
 
-            var emailExists = await _trainerRepository.AnyAsync(t => t.Id != id && t.Email == model.Email, ct);
+            var emailExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Id != id && t.Email == model.Email, ct);
             if (emailExists) return false;
 
-            var phoneExists = await _trainerRepository.AnyAsync(t => t.Id != id && t.Phone == model.Phone, ct);
+            var phoneExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Id != id && t.Phone == model.Phone, ct);
             if (phoneExists) return false;
 
             trainer.Email = model.Email;
@@ -111,17 +111,17 @@ namespace GymManagement.BLL.Services.Classes
             trainer.Address.City = model.City;
             trainer.UpdatedAt = DateTime.Now;
 
-            var result = await _trainerRepository.UpdateAsync(trainer);
-            return result > 0;
+            _unitOfWork.GetRepository<Trainer>().Update(trainer);
+            return await _unitOfWork.SaveChangesAsync(ct) > 0;
         }
 
         public async Task<bool> DeleteTrainerAsync(int id, CancellationToken ct = default)
         {
-            var trainer = await _trainerRepository.GetByIdAsync(id, false, ct);
+            var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, false, ct);
             if (trainer is null) return false;
 
-            var result = await _trainerRepository.DeleteAsync(trainer);
-            return result > 0;
+            _unitOfWork.GetRepository<Trainer>().Delete(trainer);
+            return await _unitOfWork.SaveChangesAsync(ct) > 0;
         }
     }
 }

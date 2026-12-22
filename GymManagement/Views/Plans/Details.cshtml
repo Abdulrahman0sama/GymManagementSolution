@@ -1,4 +1,4 @@
-@model PlanDetailsViewModel
+﻿@model PlanDetailsViewModel
 @{
     ViewData["Title"] = "Plan Details";
 }
@@ -10,7 +10,6 @@
             <div class="row justify-content-center">
                 <div class="col-md-6">
                     <div class="card shadow-lg border-0">
-                        @* If Plan is Active put class bg-primary-color if not bg-secondary *@
 
                         <div class="card-header text-white text-center py-5 @(Model.IsActive ? "bg-primary-color" : "bg-secondary")">
                             <i class="bi bi-award display-4 mb-3"></i>
@@ -50,13 +49,11 @@
                                 <div class="detail-item mb-4">
                                     <div class="d-flex align-items-center mb-2">
                                         <div class="icon-box me-3">
-                                            @* If Plan is Active put class bi-check-circle-fill text-success if not bi-x-circle-fill text-danger *@
                                             <i class="bi fs-4 @(Model.IsActive ? "bi-check-circle-fill text-success" : "bi-x-circle-fill text-danger")"></i>
                                         </div>
                                         <div>
                                             <h6 class="mb-0 text-muted">Status</h6>
                                             <p class="mb-0">
-                                                @* If Plan is Active put class text-success if not text-danger *@
 
                                                 @if (Model.IsActive)
                                                 {
