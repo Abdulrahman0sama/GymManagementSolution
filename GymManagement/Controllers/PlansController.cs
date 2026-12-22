@@ -1,39 +1,72 @@
-﻿using GymManagement.DAL.Data.Models;
-using GymManagement.DAL.Repositories.Interfaces;
+﻿using GymManagement.BLL.Services.Interfaces;
+using GymManagement.BLL.VIewModels.PlanViewModels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagement.PL.Controllers
 {
     public class PlansController : Controller
     {
-        private readonly IGenericRepository<Plan> planRepository;
+        private readonly IPlanService _planService;
 
-        //private readonly GymDbContext dbContext;
-        //private readonly IPlanRepository planRepository=new PlanRepository();
-
-        public PlansController(IGenericRepository<Plan> planRepository)
+        public PlansController(IPlanService planService)
         {
-            this.planRepository = planRepository;
+            _planService = planService;
         }
 
         public async Task<IActionResult> Index(CancellationToken ct)
         {
-            var  plans = await planRepository.GetAllAsync(ct: ct);
+            var plans = await _planService.GetAllPlanAsync(ct);
             return View(plans);
         }
 
-        public async Task< IActionResult> Details(int id, CancellationToken ct)
+        public async Task<IActionResult> Details(int id, CancellationToken ct)
         {
-            var plan = await planRepository.GetByIdAsync(id, ct: ct);
-            if (plan==null)
+            var plan = await _planService.GetPlanByIdAsync(id, ct);
+            if (plan is null)
             {
+                TempData["ErrorMessage"] = "Plan not found";
                 return RedirectToAction(nameof(Index));
+            }
+            return View(plan);
+        }
 
-            }
-            else
+        public async Task<IActionResult> Edit(int id, CancellationToken ct)
+        {
+            var plan = await _planService.GetPlanToUpdateAsync(id, ct);
+            if (plan is null)
             {
-                return View (plan);
+                TempData["ErrorMessage"] = "Plan not found";
+                return RedirectToAction(nameof(Index));
             }
+            return View(plan);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditPlan([FromRoute] int id, UpdatePlanViewModel model, CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return View(nameof(Edit), model);
+
+            var result = await _planService.UpdatePlanAsync(id, model, ct);
+
+            if (result)
+                TempData["SuccessMessage"] = "Plan updated successfully";
+            else
+                TempData["ErrorMessage"] = "Failed to update plan";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateStatus(int id, CancellationToken ct)
+        {
+            var result = await _planService.UpdateStatusAsync(id, ct);
+
+            if (result)
+                TempData["SuccessMessage"] = "Plan status updated successfully";
+            else
+                TempData["ErrorMessage"] = "Failed to update plan status";
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }
