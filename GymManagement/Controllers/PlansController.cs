@@ -35,7 +35,7 @@ namespace GymManagement.PL.Controllers
             var plan = await _planService.GetPlanToUpdateAsync(id, ct);
             if (plan is null)
             {
-                TempData["ErrorMessage"] = "Plan not found";
+                TempData["ErrorMessage"] = "Plan cannot be edited";
                 return RedirectToAction(nameof(Index));
             }
             return View(plan);

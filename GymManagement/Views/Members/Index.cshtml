@@ -43,8 +43,8 @@
                                 <tr>
                                     <td>
                                         <span class="avatar">
-                                            <img src="~/images/@member.Photo" alt="Default Avatar" class="rounded-circle"
-                                            style="width: 40px; height: 40px;" />
+                                            <img src="~/images/@(string.IsNullOrEmpty(member.Photo) ? "workout 2.jpg" : member.Photo)" alt="Member Avatar" class="rounded-circle"
+                                            style="width: 40px; height: 40px; object-fit: cover;" />
                                         </span>
                                     </td>
                                     <td><span>@member.Name</span></td>
