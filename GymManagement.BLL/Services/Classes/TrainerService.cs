@@ -1,4 +1,6 @@
-﻿using GymManagement.BLL.Services.Interfaces;
+﻿using AutoMapper;
+using GymManagement.BLL.Common;
+using GymManagement.BLL.Services.Interfaces;
 using GymManagement.BLL.VIewModels.TrainerViewModels;
 using GymManagement.DAL.Data.Models;
 using GymManagement.DAL.Repositories.Interfaces;
@@ -8,10 +10,12 @@ namespace GymManagement.BLL.Services.Classes
     public class TrainerService : ITrainerService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
 
-        public TrainerService(IUnitOfWork unitOfWork)
+        public TrainerService(IUnitOfWork unitOfWork, IMapper mapper)
         {
             _unitOfWork = unitOfWork;
+            _mapper = mapper;
         }
 
         public async Task<IEnumerable<TrainerViewModel>> GetAllTrainerAsync(CancellationToken ct = default)
@@ -19,16 +23,7 @@ namespace GymManagement.BLL.Services.Classes
             var trainers = await _unitOfWork.GetRepository<Trainer>().GetAllAsync(ct: ct);
             if (!trainers.Any()) return [];
 
-            return trainers.Select(t => new TrainerViewModel
-            {
-                Id = t.Id,
-                Name = t.Name,
-                Email = t.Email,
-                Phone = t.Phone,
-                DateOfBirth = t.DateOfBirth,
-                Specialty = t.Specialty,
-                Address = $"{t.Address.BuildingNumber} - {t.Address.Street} - {t.Address.City}"
-            });
+            return _mapper.Map<IEnumerable<TrainerViewModel>>(trainers);
         }
 
         public async Task<TrainerViewModel?> GetTrainerByIdAsync(int id, CancellationToken ct = default)
@@ -36,42 +31,23 @@ namespace GymManagement.BLL.Services.Classes
             var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, false, ct);
             if (trainer is null) return null;
 
-            return new TrainerViewModel
-            {
-                Id = trainer.Id,
-                Name = trainer.Name,
-                Email = trainer.Email,
-                Phone = trainer.Phone,
-                DateOfBirth = trainer.DateOfBirth,
-                Specialty = trainer.Specialty,
-                Address = $"{trainer.Address.BuildingNumber} - {trainer.Address.Street} - {trainer.Address.City}"
-            };
+            return _mapper.Map<TrainerViewModel>(trainer);
         }
 
-        public async Task<bool> CreateTrainerAsync(CreateTrainerViewModel model, CancellationToken ct = default)
+        public async Task<Result> CreateTrainerAsync(CreateTrainerViewModel model, CancellationToken ct = default)
         {
-            var emailExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Email == model.Email, ct);
-            var phoneExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Phone == model.Phone, ct);
-            if (emailExists || phoneExists) return false;
+            var trainerRepo = _unitOfWork.GetRepository<Trainer>();
+            var emailExists = await trainerRepo.AnyAsync(t => t.Email == model.Email, ct);
+            if (emailExists) return Result.Validation("Email already exists");
 
-            var trainer = new Trainer
-            {
-                Name = model.Name,
-                Email = model.Email,
-                Phone = model.Phone,
-                DateOfBirth = model.DateOfBirth,
-                Gender = model.Gender,
-                Specialty = model.Specialty,
-                Address = new Address
-                {
-                    BuildingNumber = model.BuildingNumber,
-                    Street = model.Street,
-                    City = model.City
-                }
-            };
+            var phoneExists = await trainerRepo.AnyAsync(t => t.Phone == model.Phone, ct);
+            if (phoneExists) return Result.Validation("Phone number already exists");
 
-            _unitOfWork.GetRepository<Trainer>().Add(trainer);
-            return await _unitOfWork.SaveChangesAsync(ct) > 0;
+            var trainer = _mapper.Map<Trainer>(model);
+            trainerRepo.Add(trainer);
+
+            var result = await _unitOfWork.SaveChangesAsync(ct);
+            return result > 0 ? Result.Ok() : Result.Fail("Failed to create trainer");
         }
 
         public async Task<TrainerToUpdateViewModel?> GetTrainerToUpdateAsync(int id, CancellationToken ct = default)
@@ -79,49 +55,45 @@ namespace GymManagement.BLL.Services.Classes
             var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, false, ct);
             if (trainer is null) return null;
 
-            return new TrainerToUpdateViewModel
-            {
-                Id = trainer.Id,
-                Name = trainer.Name,
-                Email = trainer.Email,
-                Phone = trainer.Phone,
-                BuildingNumber = trainer.Address.BuildingNumber,
-                Street = trainer.Address.Street,
-                City = trainer.Address.City,
-                Specialty = trainer.Specialty
-            };
+            return _mapper.Map<TrainerToUpdateViewModel>(trainer);
         }
 
-        public async Task<bool> UpdateTrainerAsync(int id, TrainerToUpdateViewModel model, CancellationToken ct = default)
+        public async Task<Result> UpdateTrainerAsync(int id, TrainerToUpdateViewModel model, CancellationToken ct = default)
         {
-            var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, true, ct);
-            if (trainer is null) return false;
+            var trainerRepo = _unitOfWork.GetRepository<Trainer>();
+            var trainer = await trainerRepo.GetByIdAsync(id, true, ct);
+            if (trainer is null) return Result.NotFound("Trainer not found");
 
-            var emailExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Id != id && t.Email == model.Email, ct);
-            if (emailExists) return false;
+            var emailExists = await trainerRepo.AnyAsync(t => t.Id != id && t.Email == model.Email, ct);
+            if (emailExists) return Result.Validation("Email already exists");
 
-            var phoneExists = await _unitOfWork.GetRepository<Trainer>().AnyAsync(t => t.Id != id && t.Phone == model.Phone, ct);
-            if (phoneExists) return false;
+            var phoneExists = await trainerRepo.AnyAsync(t => t.Id != id && t.Phone == model.Phone, ct);
+            if (phoneExists) return Result.Validation("Phone number already exists");
 
-            trainer.Email = model.Email;
-            trainer.Phone = model.Phone;
-            trainer.Specialty = model.Specialty;
-            trainer.Address.BuildingNumber = model.BuildingNumber;
-            trainer.Address.Street = model.Street;
-            trainer.Address.City = model.City;
+            _mapper.Map(model, trainer);
             trainer.UpdatedAt = DateTime.Now;
 
-            _unitOfWork.GetRepository<Trainer>().Update(trainer);
-            return await _unitOfWork.SaveChangesAsync(ct) > 0;
+            trainerRepo.Update(trainer);
+            var result = await _unitOfWork.SaveChangesAsync(ct);
+
+            return result > 0 ? Result.Ok() : Result.Fail("Failed to update trainer");
         }
 
-        public async Task<bool> DeleteTrainerAsync(int id, CancellationToken ct = default)
+        public async Task<Result> DeleteTrainerAsync(int id, CancellationToken ct = default)
         {
-            var trainer = await _unitOfWork.GetRepository<Trainer>().GetByIdAsync(id, false, ct);
-            if (trainer is null) return false;
+            var trainerRepo = _unitOfWork.GetRepository<Trainer>();
+            var trainer = await trainerRepo.GetByIdAsync(id, true, ct);
+            if (trainer is null) return Result.NotFound("Trainer not found");
 
-            _unitOfWork.GetRepository<Trainer>().Delete(trainer);
-            return await _unitOfWork.SaveChangesAsync(ct) > 0;
+            var hasActiveOrUpcomingSessions = await _unitOfWork.GetRepository<Session>()
+                .AnyAsync(s => s.TrainerId == id && s.EndDate > DateTime.Now, ct);
+            if (hasActiveOrUpcomingSessions)
+                return Result.Fail("Cannot delete trainer assigned to upcoming or ongoing sessions");
+
+            trainerRepo.Delete(trainer);
+            var result = await _unitOfWork.SaveChangesAsync(ct);
+
+            return result > 0 ? Result.Ok() : Result.Fail("Failed to delete trainer");
         }
     }
 }

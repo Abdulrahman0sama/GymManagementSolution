@@ -29,10 +29,10 @@ namespace GymManagement.PL.Controllers
 
             var result = await _trainerService.CreateTrainerAsync(model, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Trainer created successfully";
             else
-                TempData["ErrorMessage"] = "Failed to create trainer";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }
@@ -67,10 +67,10 @@ namespace GymManagement.PL.Controllers
 
             var result = await _trainerService.UpdateTrainerAsync(model.Id, model, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Trainer updated successfully";
             else
-                TempData["ErrorMessage"] = "Failed to update trainer";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }
@@ -91,10 +91,10 @@ namespace GymManagement.PL.Controllers
         {
             var result = await _trainerService.DeleteTrainerAsync(id, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Trainer deleted successfully";
             else
-                TempData["ErrorMessage"] = "Failed to delete trainer";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }

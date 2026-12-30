@@ -35,12 +35,12 @@ namespace GymManagement.PL.Controllers
         {
             if (!ModelState.IsValid) return View(nameof(Create), model);
 
-            var result= await _memberService.CreateMemberAsync(model,ct);
+            var result = await _memberService.CreateMemberAsync(model, ct);
 
-            if(result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Member created successfully";
             else
-                TempData["ErrorMessage"] = "Failed to create member";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }
@@ -89,10 +89,10 @@ namespace GymManagement.PL.Controllers
 
             var result = await _memberService.UpdateMemberAsync(id, model, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Member updated successfully";
             else
-                TempData["ErrorMessage"] = "Failed to update member";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }
@@ -115,10 +115,10 @@ namespace GymManagement.PL.Controllers
         {
             var result = await _memberService.DeleteMemberAsync(id, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Member deleted successfully";
             else
-                TempData["ErrorMessage"] = "Failed to delete member";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }

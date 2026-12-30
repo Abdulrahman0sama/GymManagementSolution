@@ -48,10 +48,10 @@ namespace GymManagement.PL.Controllers
 
             var result = await _planService.UpdatePlanAsync(id, model, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Plan updated successfully";
             else
-                TempData["ErrorMessage"] = "Failed to update plan";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }
@@ -61,10 +61,10 @@ namespace GymManagement.PL.Controllers
         {
             var result = await _planService.UpdateStatusAsync(id, ct);
 
-            if (result)
+            if (result.IsSuccess)
                 TempData["SuccessMessage"] = "Plan status updated successfully";
             else
-                TempData["ErrorMessage"] = "Failed to update plan status";
+                TempData["ErrorMessage"] = result.ErrorMessage;
 
             return RedirectToAction(nameof(Index));
         }
