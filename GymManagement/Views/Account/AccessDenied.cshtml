@@ -1,0 +1,128 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Denied - Power Fitness</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 40px;
+        }
+
+        .access-denied-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+            background: white;
+            padding: 60px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .content {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .error-icon {
+            font-size: 64px;
+        }
+
+        h1 {
+            font-size: 44px;
+            color: #222;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        .error-highlight {
+            color: #0033cc;
+        }
+
+        .error-message {
+            font-size: 16px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .error-code {
+            background-color: #f0f0f0;
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .btn-primary {
+            padding: 12px 28px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+            background-color: #0033cc;
+            color: white;
+        }
+
+            .btn-primary:hover {
+                background-color: #0028a3;
+            }
+
+        .image-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .lock-icon {
+            font-size: 120px;
+            opacity: 0.85;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="access-denied-wrapper">
+            <div class="content">
+                <div class="error-icon">🚫</div>
+                <h1>
+                    Access <span class="error-highlight">Denied</span>
+                </h1>
+                <p class="error-message">
+                    We're sorry, but you don't have permission to access this resource. Your current user role doesn't grant you access to this section.
+                </p>
+                <div class="error-code">
+                    Error Code: 403 - Forbidden Access
+                </div>
+                <div>
+                    <a asp-action="Index" asp-controller="Home" class="btn-primary">Return to Home</a>
+                </div>
+            </div>
+
+            <div class="image-section">
+                <div class="lock-icon">🔒</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

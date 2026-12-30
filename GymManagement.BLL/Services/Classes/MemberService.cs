@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using GymManagement.BLL.Common;
+using GymManagement.BLL.Services.Attachments;
 using GymManagement.BLL.Services.Interfaces;
 using GymManagement.BLL.VIewModels.MemberViewModels;
 using GymManagement.DAL.Data.Models;
@@ -9,13 +10,17 @@ namespace GymManagement.BLL.Services.Classes
 {
     public class MemberService : IMemberService
     {
+        private const string MembersPhotoFolder = "MembersPhoto";
+
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly IAttachmentService _attachmentService;
 
-        public MemberService(IUnitOfWork unitOfWork, IMapper mapper)
+        public MemberService(IUnitOfWork unitOfWork, IMapper mapper, IAttachmentService attachmentService)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _attachmentService = attachmentService;
         }
 
         public async Task<Result> CreateMemberAsync(CreateMemberViewModel model, CancellationToken ct = default)
@@ -27,11 +32,24 @@ namespace GymManagement.BLL.Services.Classes
             if (emailExist || phoneExist)
                 return Result.Validation("Email or phone number already exists");
 
-            var member = _mapper.Map<Member>(model);
-            memberRepository.Add(member);
+            if (model.PhotoFile is null || model.PhotoFile.Length == 0)
+                return Result.Validation("Member photo is required");
 
+            await using var stream = model.PhotoFile.OpenReadStream();
+            var uploadResult = await _attachmentService.UploadAsync(stream, model.PhotoFile.FileName, MembersPhotoFolder, ct);
+            if (!uploadResult.IsSuccess || string.IsNullOrWhiteSpace(uploadResult.Value))
+                return Result.Fail(uploadResult.ErrorMessage ?? "Failed to upload photo");
+
+            var member = _mapper.Map<Member>(model);
+            member.Photo = uploadResult.Value;
+
+            memberRepository.Add(member);
             var result = await _unitOfWork.SaveChangesAsync(ct);
-            return result > 0 ? Result.Ok() : Result.Fail("Failed to create member");
+
+            if (result > 0) return Result.Ok();
+
+            _attachmentService.Delete(uploadResult.Value, MembersPhotoFolder);
+            return Result.Fail("Failed to create member");
         }
 
         public async Task<IEnumerable<MemberViewModel>> GetAllMemberAsync(CancellationToken ct = default)
@@ -106,10 +124,19 @@ namespace GymManagement.BLL.Services.Classes
             var member = await memberRepository.GetByIdAsync(id, true, ct);
             if (member is null) return Result.NotFound("Member not found");
 
+            var photoName = member.Photo;
             memberRepository.Delete(member);
             var result = await _unitOfWork.SaveChangesAsync(ct);
 
-            return result > 0 ? Result.Ok() : Result.Fail("Failed to delete member");
+            if (result > 0)
+            {
+                if (!string.IsNullOrWhiteSpace(photoName))
+                    _attachmentService.Delete(photoName, MembersPhotoFolder);
+
+                return Result.Ok();
+            }
+
+            return Result.Fail("Failed to delete member");
         }
     }
 }
